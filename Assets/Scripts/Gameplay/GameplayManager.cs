@@ -29,6 +29,10 @@ public class GameplayManager : MonoBehaviour
     // 롱노트 유지 중 틱 판정마다 호출된다. (롱노트 시작 판정 등급, 레인)
     public event Action<Judgement, int> OnTick;
 
+    // 입력으로 판정된 경우(일반 노트·롱노트 시작)만 OnJudged 뒤에 호출된다. (판정 등급, 레인, 입력 시각 차이)
+    // 차이 = 노트 시각 - 입력 시각(초, 오프셋 반영된 곡 시간 기준). 양수 = 빠름(FAST), 음수 = 늦음(SLOW). 표시 전용(점수와 무관)
+    public event Action<Judgement, int, double> OnHitTiming;
+
     private const double TickInterval = 0.15; // 롱노트 틱 판정 간격(초)
     private const double TickEpsilon = 1e-6;  // 0.15 누적 시 부동소수점 오차로 종료 시각과 겹치는 틱이 생기지 않도록 하는 여유값
 
@@ -226,6 +230,7 @@ public class GameplayManager : MonoBehaviour
             {
                 Judge(closest, result);
             }
+            OnHitTiming?.Invoke(result, lane, closestDiff); // 판정에 쓴 시간 차이를 그대로 알림 (FAST/SLOW 표시용)
         }
     }
 

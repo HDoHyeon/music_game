@@ -34,6 +34,11 @@ public class IngameHud : MonoBehaviour
     // 판정 이미지 폭(월드 유닛). 가운데 두 레인(F·J, x −1 ~ 1, 폭 2) 안에 들어가도록, 등장 확대(1.15배)까지 포함해 2보다 작게
     [SerializeField] private float judgementWorldWidth = 1.7f;
 
+    [Header("FAST / SLOW")]
+    [SerializeField] private Text fastSlowText; // JudgementImage 자식 (판정 이미지와 함께 나타나고 사라짐)
+    [SerializeField] private Color fastColor = new Color(0.30f, 0.65f, 1f);  // #4DA6FF
+    [SerializeField] private Color slowColor = new Color(1f, 0.35f, 0.35f);  // #FF5A5A
+
     [Header("진행 시간")]
     [SerializeField] private Image progressFill;       // Image Type Filled (Horizontal)
     [SerializeField] private Text timeText;
@@ -50,18 +55,27 @@ public class IngameHud : MonoBehaviour
 
     private void OnEnable()
     {
-        if (gameplay != null) gameplay.OnJudged += HandleJudged;
+        if (gameplay != null)
+        {
+            gameplay.OnJudged += HandleJudged;
+            gameplay.OnHitTiming += HandleHitTiming;
+        }
     }
 
     private void OnDisable()
     {
-        if (gameplay != null) gameplay.OnJudged -= HandleJudged;
+        if (gameplay != null)
+        {
+            gameplay.OnJudged -= HandleJudged;
+            gameplay.OnHitTiming -= HandleHitTiming;
+        }
     }
 
     private void Start()
     {
         if (comboRect != null) comboBaseScale = comboRect.localScale;
         if (judgementImage != null) judgementImage.gameObject.SetActive(false);
+        if (fastSlowText != null) fastSlowText.gameObject.SetActive(false);
         glowAlphas = new float[laneGlows.Length];
         ApplyBurst(1f);
         ApplyGlows();
@@ -81,6 +95,22 @@ public class IngameHud : MonoBehaviour
         }
         // AUTO의 일반 노트처럼 누르는 시간이 거의 없는 입력도 보이도록, 맞힌 레인은 판정 순간 빛나게 한다
         if (judgement != Judgement.Miss && glowAlphas != null && lane >= 0 && lane < glowAlphas.Length) glowAlphas[lane] = GlowAlpha;
+        // FAST/SLOW는 판정마다 일단 숨긴다. 입력 판정이면 바로 뒤 OnHitTiming에서 다시 켠다
+        // (Perfect·Miss·롱노트 끝은 다시 켜지지 않아, 판정 이미지와 FAST/SLOW가 항상 같은 판정을 가리킨다)
+        if (fastSlowText != null) fastSlowText.gameObject.SetActive(false);
+    }
+
+    // 입력 판정의 시간 차이로 FAST/SLOW를 표시한다. Great·Good만 (Perfect·Miss는 표시 안 함).
+    // diff = 노트 시각 - 입력 시각: 양수 = 빠름(FAST), 음수 = 늦음(SLOW)
+    private void HandleHitTiming(Judgement judgement, int lane, double diff)
+    {
+        if (fastSlowText == null || judgement == Judgement.Perfect || judgement == Judgement.Miss || diff == 0.0) return;
+        bool fast = diff > 0.0;
+        fastSlowText.text = fast ? "FAST" : "SLOW";
+        Color c = fast ? fastColor : slowColor;
+        c.a = judgementImage != null ? judgementImage.color.a : 1f; // 판정 이미지와 같은 투명도에서 시작
+        fastSlowText.color = c;
+        fastSlowText.gameObject.SetActive(true);
     }
 
     // 점수·콤보 갱신(판정 이벤트)이 끝난 뒤의 값을 읽도록 LateUpdate에서 처리한다.
@@ -141,6 +171,13 @@ public class IngameHud : MonoBehaviour
         Color c = judgementImage.color;
         c.a = JudgementAlpha * Mathf.Clamp01((JudgementDuration - judgementElapsed) / JudgementFade);
         judgementImage.color = c;
+        if (fastSlowText != null)
+        {
+            // FAST/SLOW는 판정 이미지 자식이라 크기·표시 여부는 따라가고, 투명도만 같은 값으로 맞춘다
+            Color fc = fastSlowText.color;
+            fc.a = c.a;
+            fastSlowText.color = fc;
+        }
     }
 
     // 판정 이미지 크기를 화면 해상도와 상관없이 월드 폭 judgementWorldWidth에 맞춘다 (높이는 스프라이트 비율대로).

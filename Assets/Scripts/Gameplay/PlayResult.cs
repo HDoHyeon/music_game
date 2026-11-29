@@ -49,7 +49,15 @@ public class PlayResult
     public int Total => Perfect + Great + Good + Miss;
 
     // 정확도(%): 판정 가중 평균 (Perfect 100 / Great 70 / Good 30 / Miss 0, 틱 제외)
-    public float Accuracy => Total == 0 ? 0f : (Perfect * 100f + Great * 70f + Good * 30f) / Total;
+    public float Accuracy => CalcAccuracy(Perfect, Great, Good, Miss);
+
+    // 정확도 공식. 결과 화면(Accuracy)과 인게임 실시간 RATE(ScoreComboState)가 같은 공식을 쓰도록 한 곳에 둔다.
+    // 판정이 없으면 0 (인게임 RATE는 판정 0개일 때 따로 100으로 표시)
+    public static float CalcAccuracy(int perfect, int great, int good, int miss)
+    {
+        int total = perfect + great + good + miss;
+        return total == 0 ? 0f : (perfect * 100f + great * 70f + good * 30f) / total;
+    }
 
     // FULL COMBO: 판정이 1개 이상이고 Miss가 없음 (콤보는 Miss로만 끊긴다. 롱노트 중간 이탈·시작 놓침도 Miss로 집계됨)
     public bool IsFullCombo => Total > 0 && Miss == 0;
