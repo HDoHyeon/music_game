@@ -13,7 +13,12 @@ public enum HoldState
 public class Note : MonoBehaviour
 {
     [SerializeField] private Transform body;        // 롱노트 몸통 (일반 노트는 숨김)
-    [SerializeField] private float bodyWidth = 0.6f; // 몸통 폭(월드 유닛)
+    [SerializeField] private Transform tail;        // 롱노트 위 마감 (종료 시각 위치, 일반 노트는 숨김)
+    // 레인 색별 스프라이트 [0]=파랑(레인 0·2) [1]=보라(레인 1·3). 비어 있으면 프리팹의 기존 스프라이트를 그대로 쓴다.
+    [SerializeField] private Sprite[] noteSprites = new Sprite[2];     // 일반 노트
+    [SerializeField] private Sprite[] longHeadSprites = new Sprite[2]; // 롱노트 아래 마감 (머리)
+    [SerializeField] private Sprite[] longBodySprites = new Sprite[2]; // 롱노트 몸통 (세로로 늘림)
+    [SerializeField] private Sprite[] longTailSprites = new Sprite[2]; // 롱노트 위 마감 (꼬리)
     [SerializeField] private Color missedColor = new Color(0.5f, 0.5f, 0.5f, 0.4f); // 롱노트 Miss 표시 색 (회색 반투명)
 
     public NoteData Data { get; private set; }
@@ -30,9 +35,24 @@ public class Note : MonoBehaviour
         State = HoldState.Waiting;
         transform.position = new Vector3(laneX, transform.position.y, transform.position.z);
         if (body != null) body.gameObject.SetActive(data.IsLong);
+        if (tail != null) tail.gameObject.SetActive(data.IsLong);
+
+        // 레인 0·2 → 파랑, 1·3 → 보라
+        int color = data.Lane % 2;
+        SetSprite(GetComponent<SpriteRenderer>(), data.IsLong ? longHeadSprites : noteSprites, color);
+        if (data.IsLong)
+        {
+            if (body != null) SetSprite(body.GetComponent<SpriteRenderer>(), longBodySprites, color);
+            if (tail != null) SetSprite(tail.GetComponent<SpriteRenderer>(), longTailSprites, color);
+        }
     }
 
-    // 롱노트가 Miss(시작 놓침·조기 해제)를 받았을 때 머리와 몸통을 회색 반투명으로 바꾼다.
+    private static void SetSprite(SpriteRenderer renderer, Sprite[] sprites, int index)
+    {
+        if (renderer != null && sprites != null && index < sprites.Length && sprites[index] != null) renderer.sprite = sprites[index];
+    }
+
+    // 롱노트가 Miss(시작 놓침·조기 해제)를 받았을 때 머리·몸통·꼬리를 회색 반투명으로 바꾼다.
     public void ShowMissed()
     {
         SpriteRenderer head = GetComponent<SpriteRenderer>();
@@ -41,6 +61,11 @@ public class Note : MonoBehaviour
         {
             SpriteRenderer bodyRenderer = body.GetComponent<SpriteRenderer>();
             if (bodyRenderer != null) bodyRenderer.color = missedColor;
+        }
+        if (tail != null)
+        {
+            SpriteRenderer tailRenderer = tail.GetComponent<SpriteRenderer>();
+            if (tailRenderer != null) tailRenderer.color = missedColor;
         }
     }
 
@@ -58,9 +83,11 @@ public class Note : MonoBehaviour
 
         float tailY = judgeLineY + (float)(Data.EndTime - songTime) * fallSpeed;
         float length = Mathf.Max(0f, tailY - headY);
-        // 몸통은 노트(부모)의 스케일 영향을 받으므로 월드 크기가 나오도록 부모 스케일로 나눈다.
-        Vector3 parentScale = transform.localScale;
-        body.localScale = new Vector3(bodyWidth / parentScale.x, length / parentScale.y, 1f);
-        body.localPosition = new Vector3(0f, length * 0.5f / parentScale.y, 0f);
+        // 루트 스케일은 1이고 폭은 스프라이트 크기(0.9유닛) 그대로. 몸통은 세로만 머리~꼬리 길이로 늘리고, 꼬리는 종료 시각 위치에 둔다.
+        SpriteRenderer bodyRenderer = body.GetComponent<SpriteRenderer>();
+        float spriteHeight = bodyRenderer != null && bodyRenderer.sprite != null ? bodyRenderer.sprite.bounds.size.y : 1f;
+        body.localScale = new Vector3(1f, length / spriteHeight, 1f);
+        body.localPosition = new Vector3(0f, length * 0.5f, 0f);
+        if (tail != null) tail.localPosition = new Vector3(0f, length, 0f);
     }
 }

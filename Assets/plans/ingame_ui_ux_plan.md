@@ -29,6 +29,21 @@
 - 곡 선택 / 결과 / 자동 싱크 화면 개편 (PLAN.md 2-4 #2, #3 별도)
 - 패키지 추가, 프로젝트 설정 변경 (TextMeshPro 미사용, 기존 uGUI Text 유지)
 
+### 확장: 노트 디자인 교체 (2026-11-30)
+- 상태: 구현 완료 (2026-11-30) / 사용자 확인 대기 (NS-09)
+- 1절 "제외 범위"의 노트 프리팹 디자인 변경은 이 확장으로 범위에 넣는다(사용자 요청). 이미지 위치는 `Assets/ex_image/notes/` 그대로 둔다(사용자 확정).
+- 사용자가 준비한 노트 이미지(`Assets/ex_image/notes/` PNG 8장, 화면 크기에 맞춰 제작됨)로 일반 노트와 롱노트 모양을 바꾼다. 이미지는 Unity에서 자르거나 크기를 바꾸지 않고 그대로 쓴다(해상도 보존, 사용자 요청).
+- 색: **1·3번 레인 파랑, 2·4번 레인 보라** (레인 번호 0·2 = 파랑, 1·3 = 보라).
+- 크기 (2026-11-30 사용자 확정):
+
+| 노트 | 화면 크기 (월드 유닛) | 1080p 화면 | 이미지 크기 |
+|---|---|---|---|
+| 일반 노트 | 0.9 × 0.28 | 약 97×30px | 512×160px |
+| 롱노트 위·아래 마감 | 0.9 × 0.30 | 약 97×32px | 256×86px |
+| 롱노트 몸통 | 폭 0.9 × 길이는 노트 시간만큼 | 폭 약 97px | 256×256px (세로로 늘림) |
+
+- 판정·점수·HP·노트 시각·배속 계산은 바꾸지 않는다. 표시만 바꾼다.
+
 ## 2. 기존 코드 분석 (로컬 확인 2026-11-16)
 - **IngameScene Canvas**: Screen Space Overlay, CanvasScaler Scale With Screen Size 1920×1080, Match Width(0). 글꼴은 전부 내장 LegacyRuntime.
   - ScoreText: 오른쪽 위 anchoredPosition (-40, -30), 600×120, 64, 오른쪽 정렬, 흰색
@@ -42,6 +57,14 @@
 - **ResultTransition**: `gameplay.IsFinished && IsMusicFinished`이면 FadeOverlay 후 결과 씬. **PauseController**: Restart는 씬 다시 불러오기 → 신규 HUD 상태는 자동 초기화.
 - **Judgement**: enum Perfect / Great / Good / Miss.
 - **판정 이미지**: note_*.png 4장 모두 RGBA(투명 배경), 400~444×125. import 설정은 이미 Sprite(textureType 8)지만 spriteMode 2(Multiple) → Single로 바꿔야 Image에 바로 쓸 수 있다.
+
+### 확장: 노트 디자인 교체 (2026-11-30)
+- `Note.prefab`: 루트 `Note`(SpriteRenderer = 머리, 흰 사각형, 스케일 0.9×0.25, 정렬 순서 0) + 자식 `Body`(SpriteRenderer, 정렬 −1).
+- `Note.cs`: `Init(NoteData, laneX)`에서 위치·몸통 표시 여부, `UpdatePosition`에서 몸통을 `body.localScale`(부모 스케일로 나눔)로 늘리고 머리~꼬리 가운데에 둔다. 꼬리 모양은 따로 없다. `ShowMissed`는 루트·몸통 색을 회색 반투명으로.
+- `NoteData.Lane`이 있어 `Init`에서 레인 번호를 바로 알 수 있다 → `GameplayManager`·`OffsetCalibration` 호출부는 바꿀 필요 없음.
+- 자동 싱크 화면(`OffsetCalibration`)도 같은 `Note.prefab`을 쓴다 → 일반 노트 모양이 함께 바뀐다(레인 색 규칙도 같음).
+- 받은 PNG 8장 (2026-11-30 확인): 모두 PNG·RGBA, 크기 규격대로(일반 512×160, 마감 256×86, 몸통 256×256), 투명 배경·흰 테두리 0픽셀, 파랑·보라는 모양이 같고 색만 다름, 파일 이름과 색 일치, 머리(`long_head`)는 흰 면이 아래·꼬리(`long_tail`)는 위. 몸통 양옆 빛 줄(x 27~31 / 224~228)이 마감(26~32 / 223~228)과 맞고, 몸통은 세로로 균일(늘려도 같음).
+- 현재 가져오기 설정은 기본값(Sprite Multiple, PPU 100, 압축 켜짐) → 4절 값으로 바꿔야 한다.
 
 ## 3. 작업 범위 및 수정 대상 파일
 | 파일 | 구분 | 내용 |
@@ -59,6 +82,15 @@
 ### 중요 — GameplayManager / ScoreComboState 수정 (승인 필요)
 - GameplayManager: 표시용 읽기 전용 속성 4개만 추가. 판정·SongTime·오디오 재생·채보 처리는 그대로.
 - ScoreComboState: 계산은 그대로, `RefreshTexts()`의 문자열 2개만 변경. 결과 화면은 `MaxCombo` 값을 쓰므로 영향 없음.
+
+### 확장: 노트 디자인 교체 (2026-11-30)
+| 파일 | 구분 | 내용 |
+|---|---|---|
+| `Assets/ex_image/notes/` 8장 (사용자 추가) | 가져오기 설정만 변경 — [중요 — 사용자 승인 필요] | `note_blue/purple`, `long_head_blue/purple`(아래 마감), `long_body_blue/purple`, `long_tail_blue/purple`(위 마감). 이미지 픽셀은 바꾸지 않음. 위치는 그대로 둠(2026-11-30 사용자 확정) |
+| `Assets/Scripts/Gameplay/Note.cs` | 수정 | 레인 색별 스프라이트 지정, 롱노트 꼬리(위 마감) 추가, 몸통 늘리는 방식 변경, Miss 시 꼬리도 회색 |
+| `Assets/Prefabs/Note.prefab` | 수정 | 루트 스케일 1로, 자식 `Tail` 추가, 스프라이트 배열 연결 |
+- 수정하지 않음: `GameplayManager`, `OffsetCalibration`, `NoteData`, 판정·점수·HP, 씬(노트는 프리팹에서 생성), PNG 이미지 자체.
+- 새로 만드는 에셋 파일은 없다(이미지 가공 없음).
 
 ## 4. 상세 구현 방법
 좌표·색·크기 수치는 예시 이미지 기준 초기값이며, 스크린샷으로 확인하며 조정한다.
@@ -183,6 +215,51 @@ public double ChartDuration { get; private set; } // Start에서 ChartLoader.Loa
 - 폰트를 쓰지 않기로 하면 내장 LegacyRuntime + Bold Italic 스타일로 대체(에셋 추가 없음).
 - 생성 스프라이트는 에디터 메뉴로 한 번 만든 PNG를 커밋하며, 생성 스크립트는 Assets/Editor라 게임 빌드에 들어가지 않는다.
 
+### 확장: 노트 디자인 교체 (2026-11-30)
+### 가져오기 설정 (이미지는 그대로, .meta 설정만)
+- Sprite (Single), Pivot 가운데, 압축 없음(None), 필터 Bilinear, Mip Map 끔.
+- Pixels Per Unit — 일반 노트 568.9(512px = 0.9유닛), 마감·몸통 284.4(256px = 0.9유닛). 이미지 크기는 그대로 두고 화면 크기만 맞춘다.
+
+### 노트 구성
+```
+Note (루트, SpriteRenderer = 머리, 스케일 1)
+├─ Body (SpriteRenderer, 정렬 −1)   롱노트만
+└─ Tail (SpriteRenderer, 정렬 0)    롱노트만, 위 마감
+```
+- 일반 노트: 머리 = `note_blue/purple` (0.9×0.28).
+- 롱노트: 머리 = `long_head`(아래 마감, 판정선에 닿는 쪽), 꼬리 = `long_tail`(위 마감, 종료 시각 위치), 몸통 = `long_body`를 머리~꼬리 사이 길이로 세로만 늘림. 마감이 몸통 양 끝을 덮도록 마감을 몸통보다 앞에 그림.
+
+```csharp
+[SerializeField] private Transform tail;                          // 롱노트 위 마감
+[SerializeField] private Sprite[] noteSprites = new Sprite[2];    // 일반 노트 [0]=파랑 [1]=보라
+[SerializeField] private Sprite[] longHeadSprites = new Sprite[2];
+[SerializeField] private Sprite[] longBodySprites = new Sprite[2];
+[SerializeField] private Sprite[] longTailSprites = new Sprite[2];
+
+// Init: 레인 0·2 → 파랑, 1·3 → 보라
+int color = data.Lane % 2;
+head.sprite = data.IsLong ? longHeadSprites[color] : noteSprites[color];
+// 롱노트면 body·tail 켜고 스프라이트 지정, 아니면 숨김
+
+// UpdatePosition (롱노트): 머리 위치 계산은 기존 그대로
+float length = Mathf.Max(0f, tailY - headY);
+body.localScale = new Vector3(1f, length / BodySpriteHeight, 1f);  // BodySpriteHeight = 0.9유닛
+body.localPosition = new Vector3(0f, length * 0.5f, 0f);
+tail.localPosition = new Vector3(0f, length, 0f);
+```
+- 루트 스케일이 1이 되므로 기존의 "부모 스케일로 나누기"는 필요 없어진다(스프라이트 자체 크기로 0.9유닛).
+- 유지 중(Holding)·Miss 표시(Failed)의 머리 고정 규칙, 길이 계산은 기존 그대로라 꼬리가 내려오며 몸통이 줄어든다.
+- `ShowMissed`: 머리·몸통·꼬리 모두 회색 반투명(기존 색 값 그대로).
+- 스프라이트 칸이 비어 있으면 지금의 흰 사각형을 그대로 써서 오류 없이 표시(예비).
+
+### 예상 문제 및 해결
+| 문제 | 해결 |
+|---|---|
+| 빛 번짐까지 0.9 안에 넣어 실제 테두리가 작아 보임 | 스크린샷 보고 폭·높이 숫자만 조정 |
+| 아주 짧은 롱노트에서 위·아래 마감이 겹침 | 겹쳐도 표시만 겹침(판정 영향 없음). 스크린샷 확인 |
+| 몸통을 세로로 늘려 테두리 빛 줄이 흐려짐 | 몸통 그림이 세로 방향으로 균일해 늘려도 거의 같음. 스크린샷 확인 |
+| 노트가 판정선·레인 빛보다 뒤에 그려짐 | 정렬 순서 기존 유지(머리·꼬리 0, 몸통 −1, 레인 −5 이하) |
+
 ## 5. 구현 순서 및 진행 상태
 - [x] GPT 초안 검토, 로컬 소스·씬·이미지 대조
 - [x] 사용자 결정 반영 (2026-11-16)
@@ -195,6 +272,14 @@ public double ChartDuration { get; private set; } // Start에서 ChartLoader.Loa
 - [x] 6단계: 일시정지/재시작, AUTO 1~3 회귀 (해상도는 미검증, 7절)
 - [ ] 사용자 실제 플레이 확인
 - [x] 검증 결과 기록, PLAN.md 2-4 #1 상태 갱신(미작성 → 미확인)
+
+### 확장: 노트 디자인 교체 (2026-11-30)
+- [x] 계획 확정·이미지 위치(그대로)·가져오기 설정 변경 승인 (2026-11-30)
+- [x] 1단계: PNG 8장 가져오기 설정 (이미지 가공 없음) — 화면 크기 일반 0.900×0.281, 마감 0.900×0.302, 몸통 0.900×0.900, 텍스처 원본 크기·RGBA32 그대로
+- [x] 2단계: `Note.cs` 수정 → 컴파일 오류 0 (`bodyWidth` 필드는 스프라이트 폭을 쓰게 되어 삭제)
+- [x] 3단계: `Note.prefab` 루트 스케일 1, `Tail`(정렬 0) 추가, 스프라이트 배열 8칸·`tail` 연결
+- [x] 4단계: 테스트 (Test Song만, 희망·kick 제외)
+- [x] 5단계: 결과 기록
 
 ## 6. 테스트 및 검증 방법
 - C: Claude (컴파일, Play Mode 직접 호출, AUTO TEST, 스크린샷) / U: 사용자 (실제 키 입력, 화면 가독성, 청취)
@@ -225,6 +310,19 @@ public double ChartDuration { get; private set; } // Start에서 ChartLoader.Loa
 
 검증 시 주의: kick은 실시간(일시정지 해제)으로 돌리고, 재생 중 처음 보내는 MCP 코드는 인트로 구간에서 미리 한 번 보내 컴파일 멈춤을 피한다.
 
+### 확장: 노트 디자인 교체 (2026-11-30)
+| # | 항목 | 방법 | 기대 결과 | 담당 | 결과 |
+|---|---|---|---|---|---|
+| NS-01 | 레인 색 | Test Song 1 AUTO 3 스크린샷 | 1·3번 레인 파랑, 2·4번 보라 | C | 통과 (매 프레임 모든 노트의 스프라이트 이름 검사, 위반 0. 스크린샷 확인) |
+| NS-02 | 일반 노트 크기 | 스크린샷·렌더러 크기 | 0.9×0.28유닛, 레인 안에 들어감 | C | 통과 (0.90×0.28, 레인 안) |
+| NS-03 | 롱노트 모양 | 롱노트가 내려올 때 | 아래 마감(머리)·몸통·위 마감(꼬리), 폭 0.9 | C | 통과 (꼬리 위치 = 종료 시각 위치, 몸통 길이·가운데 = 머리~꼬리, 몸통이 마감보다 뒤. 이음새 안 보임) |
+| NS-04 | 롱노트 유지 | 유지 중 | 머리 판정선 고정, 꼬리가 내려오며 몸통 줄어듦 | C | 통과 (유지 298프레임. 유지가 시작되는 그 1프레임은 기존 처리 순서(위치 갱신 → 입력)대로 머리가 1프레임 이동량만큼 아래에 있다가 다음 프레임에 고정 — 기존과 같음) |
+| NS-05 | 롱노트 Miss | AUTO 1 | 머리·몸통·꼬리 회색 반투명 | C | 통과 (세 조각 모두 missedColor, 346프레임). 단 색을 곱하는 방식이라 완전한 회색이 아니라 원래 색(파랑·보라)이 어둡고 흐리게 남는다 (7절) |
+| NS-06 | 배속 | x1.0 / x5.0 | 길이만 달라지고 모양 정상 | C | 통과 (Test Song 2, 두 배속 모두 위반 0, 9,800 / 14. 배속은 x5.0으로 되돌림) |
+| NS-07 | 자동 싱크 화면 | 진입 스크린샷 | 새 일반 노트 모양, 레인 색 규칙 | C | 통과 (레인 1·3 = note_purple, 레인 2 = note_blue, 0.90×0.28) |
+| NS-08 | 회귀 | AUTO 3 기준값(Test Song 1 35,800/61, Test Song 2 9,800/14), HP·RATE·FAST/SLOW | 기존과 같음 | C | 통과 (35,800 / 61 SS, 9,800 / 14, AUTO 1 실패 4,000 / 2 · 4·0·0·18 기존과 같음, 경고·오류 0, 기록·배속 저장값 전후 같음) |
+| NS-09 | 실제 화면 | 실제 플레이 가독성·크기·색 | 보기 좋음 | U | 미검증 |
+
 ## 7. 검증 결과 및 미해결 사항
 ### 7.1 검증 결과 (2026-11-16)
 - 검증 방식: Unity 창에 포커스가 없으면 실시간 Play에서 프레임이 진행되지 않아(Time.frameCount 고정 확인), 에디터 일시정지 + EditorApplication.Step()으로 1프레임씩 진행하며 HUD 값을 매 프레임 읽었다. kick은 일시정지 중 음악이 멈추므로 매 프레임 AudioSource.time을 1/30초씩 직접 올렸다.
@@ -243,6 +341,10 @@ public double ChartDuration { get; private set; } // Start에서 ChartLoader.Loa
   - 폰트: 해결 (Kanit-ExtraBoldItalic, OFL 라이선스 파일 함께 보관).
   - 예시 이미지 대비 레인 폭이 좁다(레인 좌표 유지 결정). 더 넓게 보이게 하려면 별도 작업(레인 좌표·카메라 변경)으로 다룬다.
 
+### 확장: 노트 디자인 교체 (2026-11-30)
+- 노트 디자인 교체 (2026-11-30): 구현 완료, NS-01~08 통과, NS-09(실제 화면) 사용자 확인 대기.
+- 참고: Miss 롱노트는 기존 색 곱하기 방식(회색 반투명) 그대로라 파랑·보라 기운이 남은 어두운 반투명으로 보인다. 사용자 결정(2026-11-30): 지금 색 유지.
+
 ### 변경 이력
 | 날짜 | 내용 |
 |---|---|
@@ -252,4 +354,6 @@ public double ChartDuration { get; private set; } // Start에서 ChartLoader.Loa
 | 2026-11-16 | 사용자 플레이 피드백 반영: 레인 입력 빛 실제 키 확인(IU-11 U 통과), 콤보 크기 70%·알파 0.45, 콤보 이펙트 70%·알파 0.3, 판정 이미지 F·J 레인 폭 안(1.7유닛)·알파 0.7. 컴파일 오류 0, Test Song 1 AUTO 3 35,800 / 61 유지, 스크린샷에서 판정 이미지 화면 x 868~1052 (F·J 레인 852~1068 안) 확인 |
 | 2026-11-16 | 사용자 요청: 콤보 숫자·이펙트 위치 y 60 → 120. Test Song 1 AUTO 3 35,800 / 61 유지, 스크린샷 확인 |
 | 2026-11-30 | 인게임 HUD에 실시간 정확도(RATE) 표시 추가 — 레인 가운데(콤보와 판정 이미지 사이, y −58)에 숫자만 작게(Kanit 24, 흐린 회청색 알파 0.6). 상세는 `score_combo_plan.md` (실시간 정확도 확장) |
+| 2026-11-30 | 노트·롱노트 디자인 교체 계획 추가 (사용자 제공 PNG 8장 그대로 사용, 크기 확정, 이미지 위치 `Assets/ex_image/notes/` 유지) |
+| 2026-11-30 | 노트 디자인 교체 구현 (PNG 가져오기 설정, `Note.cs`, `Note.prefab`), NS-01~08 통과 |
 - 2026-11-30 (`gauge_clear_plan.md`): 레인 왼쪽(화면 가운데 기준 x −280) 세로 HP 게이지와 실패 시 가운데 `FAILED` 표시 추가. 기존 UI 위치·모양 변경 없음.

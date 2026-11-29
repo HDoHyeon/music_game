@@ -45,7 +45,7 @@
 ### 2-4. UI/UX
 | 순서 | 기능 | 계획서 | 상태 |
 |---|---|---|---|
-| 1 | 인게임 UI/UX | ingame_ui_ux_plan.md | 확인 |
+| 1 | 인게임 UI/UX | ingame_ui_ux_plan.md | 미확인 |
 | 2 | 곡 선택 UI/UX | song_select_ui_ux_plan.md | 확인 |
 | 3 | 결과 화면 UI/UX | result_ui_ux_plan.md | 확인 |
 | 4 | 타이틀(메인) 화면 | title_screen_plan.md | 미작성 |
