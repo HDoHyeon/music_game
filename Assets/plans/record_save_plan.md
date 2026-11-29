@@ -239,3 +239,4 @@ PlayResult.Last = new PlayResult(score, maxCombo, p, g, gd, m, gameplay.AutoPlay
 | 2026-11-17 | 사용자 결정 반영(추천안 확정) |
 | 2026-11-17 | 구현 및 검증 (6·7절) |
 | 2026-11-17 | 사용자 실제 플레이 확인 완료 — U 항목 통과 처리 |
+- 2026-11-30 (`gauge_clear_plan.md`): 실패(HP 0)한 플레이는 기록에 저장하지 않음 (`ResultTransition`: `!autoUsed && cleared`일 때만 `Apply`·저장). 기록 구조 변경 없음.

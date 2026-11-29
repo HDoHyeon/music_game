@@ -19,6 +19,10 @@ public class ResultScreen : MonoBehaviour
     [SerializeField] private Text achievementText; // ALL PERFECT / FULL COMBO (랭크 아래, 둘 다면 ALL PERFECT만)
     [SerializeField] private Color allPerfectColor = new Color(0.31f, 0.85f, 1f);  // #4FD8FF (PERFECT 판정 색)
     [SerializeField] private Color fullComboColor = new Color(0.24f, 0.86f, 0.42f); // #3DDC6A (GREAT 판정 색)
+    [SerializeField] private Text clearText;          // CLEAR / FAILED (RankPanel 오른쪽 위)
+    [SerializeField] private Text accuracyLabelText;  // ACCURACY 라벨 (실패면 "ACCURACY (AT FAIL)")
+    [SerializeField] private Color clearColor = new Color(0.24f, 0.86f, 0.42f);  // #3DDC6A
+    [SerializeField] private Color failedColor = new Color(1f, 0.3f, 0.42f);     // #FF4D6A
     [SerializeField] private Text songTitleText; // 플레이한 곡명 (오른쪽 위)
     [SerializeField] private Text songSubText;   // 아티스트 · 난이도 (난이도는 난이도 색)
     [SerializeField] private Color[] difficultyColors = new Color[3]; // Easy/Normal/Hard 글자 색 (곡 선택 화면과 같은 값)
@@ -54,12 +58,23 @@ public class ResultScreen : MonoBehaviour
             if (newBestText != null) newBestText.gameObject.SetActive(false);
             ShowSongInfo(null); // 결과가 없으면 곡 정보도 숨긴다
             ShowAchievement(false, false);
+            if (clearText != null) clearText.gameObject.SetActive(false);
             return;
         }
 
+        // 클리어·실패. 실패는 곡을 끝내지 않았으므로 랭크를 매기지 않고("-"), 정확도는 실패 시점까지의 값임을 라벨로 구분한다.
+        if (clearText != null)
+        {
+            clearText.gameObject.SetActive(true);
+            clearText.text = result.Cleared ? "CLEAR" : "FAILED";
+            clearText.color = result.Cleared ? clearColor : failedColor;
+        }
+        SetText(accuracyLabelText, result.Cleared ? "ACCURACY" : "ACCURACY (AT FAIL)");
+
         // 값만 표시한다 (SCORE·MAX COMBO 등 라벨은 씬에 고정). 계산은 PlayResult 그대로.
-        SetText(rankText, result.Rank);
-        if (rankText != null) rankText.color = RankColor(result.Rank);
+        string rank = result.Cleared ? result.Rank : "-";
+        SetText(rankText, rank);
+        if (rankText != null) rankText.color = RankColor(rank);
         SetText(scoreText, result.Score.ToString("N0", Inv));                // 1,174,000
         SetText(maxComboText, result.MaxCombo.ToString("N0", Inv));          // 1,510
         SetText(accuracyText, result.Accuracy.ToString("F1", Inv) + "%");    // 100.0% (소수 첫째 자리)
@@ -88,8 +103,8 @@ public class ResultScreen : MonoBehaviour
         // 지금의 선택 곡·난이도가 방금 플레이한 곡이다. 곡 선택 없이 플레이했으면 null → 숨김.
         ShowSongInfo(SongSelection.Selected);
 
-        // 이번 플레이의 달성 상태 (AUTO TEST도 표시. 기록 저장 여부는 ResultTransition 규칙 그대로)
-        ShowAchievement(result.IsAllPerfect, result.IsFullCombo);
+        // 이번 플레이의 달성 상태 (AUTO TEST도 표시, 클리어일 때만. 기록 저장 여부는 ResultTransition 규칙 그대로)
+        ShowAchievement(result.Cleared && result.IsAllPerfect, result.Cleared && result.IsFullCombo);
     }
 
     // ALL PERFECT 우선으로 한 줄만 표시한다. 둘 다 아니면 숨긴다.

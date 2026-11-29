@@ -51,6 +51,9 @@ public class GameplayManager : MonoBehaviour
     private bool resumeAudio;       // 정지할 때 음악이 재생 중이었는지 (이미 끝난 음악은 다시 틀지 않기 위해)
     private double offsetSeconds;   // 이번 플레이에 적용하는 오프셋(초). 플레이 시작 시 고정, 음악 없는 곡은 0
 
+    // 실패(HP 0)로 플레이를 끝냈는지. true면 노트 생성·이동·입력·판정을 하지 않는다 (ResultTransition이 StopPlay 호출)
+    public bool IsStopped { get; private set; }
+
     // 현재 곡 시간(초). 정지 중에는 정지한 순간의 곡 시간을 그대로 돌려준다.
     // 음악이 있는 곡은 오프셋만큼 뺀다: +100ms면 채보 10.000초 노트가 음악 10.100초에 판정선에 도착한다.
     // 노트 표시·판정·롱노트·AUTO가 모두 이 값을 쓰므로 한 곳에서 같이 보정된다.
@@ -142,12 +145,21 @@ public class GameplayManager : MonoBehaviour
         return true;
     }
 
+    // 실패 시 플레이를 끝낸다: 이후 노트 생성·이동·입력·롱노트·Miss 처리와 판정 이벤트를 모두 멈추고 음악을 멈춘다.
+    // 음악은 Stop이 아니라 Pause로 멈춰 재생 위치를 유지한다 (진행 바가 끝으로 튀지 않게). 여러 번 불려도 1번만 처리.
+    public void StopPlay()
+    {
+        if (IsStopped) return;
+        IsStopped = true;
+        if (UseAudioClock && audioSource.isPlaying) audioSource.Pause();
+    }
+
     private void Update()
     {
         // 정지 중에는 노트 생성·이동·입력·롱노트·Miss 처리를 모두 멈춘다.
         // prevSongTime도 갱신하지 않아 재개 첫 프레임에 정지 직전부터 이어서 자동 입력 구간을 처리한다.
         if (UseAutoPlay) AutoPlayUsed = true; // 정지 중에 켜도 기록 대상에서 빠지도록 정지 검사보다 먼저 확인
-        if (IsPaused) return;
+        if (IsPaused || IsStopped) return;    // 실패 후에도 같은 방식으로 모두 멈춘다
 
         double songTime = SongTime;
         SpawnNotes(songTime);
@@ -230,7 +242,7 @@ public class GameplayManager : MonoBehaviour
             {
                 Judge(closest, result);
             }
-            OnHitTiming?.Invoke(result, lane, closestDiff); // 판정에 쓴 시간 차이를 그대로 알림 (FAST/SLOW 표시용)
+            if (!IsStopped) OnHitTiming?.Invoke(result, lane, closestDiff); // 판정에 쓴 시간 차이를 그대로 알림 (FAST/SLOW 표시용)
         }
     }
 
@@ -332,6 +344,7 @@ public class GameplayManager : MonoBehaviour
     // 판정 1회를 로그로 남기고 OnJudged 이벤트로 알린다. part: note(일반) / head(롱노트 시작) / tail(롱노트 끝)
     private void Report(Note note, Judgement result, string part)
     {
+        if (IsStopped) return; // 실패가 확정된 프레임의 나머지 판정은 알리지 않음 (점수·콤보·RATE·결과 개수 그대로)
         double time = part == "tail" ? note.Data.EndTime : note.Data.Time;
         Debug.Log($"[Judge] lane {note.Data.Lane} {result} ({part} {time:F3}s)");
         OnJudged?.Invoke(result, note.Data.Lane);
@@ -340,6 +353,7 @@ public class GameplayManager : MonoBehaviour
     // 롱노트 틱 1회를 로그로 남기고 OnTick 이벤트로 알린다. (판정 횟수와 섞이지 않도록 OnJudged와 분리)
     private void ReportTick(Note note)
     {
+        if (IsStopped) return;
         Debug.Log($"[Judge] lane {note.Data.Lane} Tick({note.HeadJudgement}) (tick {note.NextTickTime:F3}s)");
         OnTick?.Invoke(note.HeadJudgement, note.Data.Lane);
     }

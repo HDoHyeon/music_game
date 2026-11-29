@@ -25,14 +25,27 @@ public class PlayResult
     public bool HasBest { get; }        // 이 곡·난이도에 저장된 기록이 있는지 (이번 저장 포함)
     public int BestScore { get; }       // 저장된 최고 점수 (이번 저장 반영 후)
 
+    // 클리어·실패 (gauge_clear_plan.md). 실패(HP 0)면 판정 개수·점수는 실패 시점까지의 값이다.
+    public bool Cleared { get; }        // HP가 남은 채 곡을 끝냈는지
+    public float FinalHp { get; }       // 끝났을 때의 HP(0~100). 실패면 0
+
     public PlayResult(int score, int maxCombo, int perfect, int great, int good, int miss)
         : this(score, maxCombo, perfect, great, good, miss, false, false, false, 0)
     {
     }
 
+    // 클리어·실패 정보가 없는 호출은 클리어(HP 100)로 본다 (기존 호출 호환)
     public PlayResult(int score, int maxCombo, int perfect, int great, int good, int miss,
         bool autoPlayUsed, bool isNewBest, bool hasBest, int bestScore)
+        : this(score, maxCombo, perfect, great, good, miss, autoPlayUsed, isNewBest, hasBest, bestScore, true, 100f)
     {
+    }
+
+    public PlayResult(int score, int maxCombo, int perfect, int great, int good, int miss,
+        bool autoPlayUsed, bool isNewBest, bool hasBest, int bestScore, bool cleared, float finalHp)
+    {
+        Cleared = cleared;
+        FinalHp = finalHp;
         AutoPlayUsed = autoPlayUsed;
         IsNewBest = isNewBest;
         HasBest = hasBest;

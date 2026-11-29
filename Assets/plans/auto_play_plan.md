@@ -97,3 +97,4 @@ private bool WasPressed(int lane, double prevTime, double songTime) =>
 - 참고: 요약 로그의 "단계 N"은 끝날 때의 단계다. 플레이 중 단계를 바꾸면 집계에는 여러 단계 결과가 섞인다.
 - 미해결: UI 버튼 실제 마우스 클릭과 화면 배치, 입력 코드 분리 후 0단계 키보드 플레이는 Claude가 직접 확인하지 못함 (2026-11-15 PLAN.md는 사용자 요청으로 확인 처리)
 - 변경 이력: 2026-11-15 초안 작성 (3단계 구분·AUTO TEST UI 반영) → 구현 및 검증 → 2026-11-15 씬 이름 변경(SampleScene → IngameScene), 에디터 Play 시작 씬을 SongSelectScene으로 고정
+- 2026-11-30 (`gauge_clear_plan.md`): HP 게이지 추가로 AUTO 1은 중간에 실패한다 — Test Song 1 AUTO 1 새 기준: 판정 22번째 실패, FAILED 4,000 / 2 / 18.2% / 4·0·0·18. AUTO 3 기준값은 그대로.

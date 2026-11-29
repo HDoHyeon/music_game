@@ -245,3 +245,4 @@ C = Claude가 Play 모드에서 직접 확인, U = 사용자 확인
   - 긴 곡명은 단어 단위로 잘리고 말줄임표(…)가 붙지 않는다 (계획 4.1대로). 현재 곡 5개는 모두 한 줄에 들어감.
 - 사용자 확인 필요: 곡 정보 위치·글자 크기·난이도 색(특히 HARD 빨강) 느낌, 실제 키 입력으로 플레이했을 때의 표시
 - 변경 이력: 초안 작성 → 2026-11-15 미확정 사항 확정 및 상세 설계 반영 → 구현 및 검증 → 2026-11-15 씬 이름 변경(SampleScene → IngameScene), 에디터 Play 시작 씬을 SongSelectScene으로 고정 → 2026-11-17 곡 정보 표시 확장 계획 추가 (PLAN.md "결과 화면 곡 정보 표시" 통합)
+- 2026-11-30 (`gauge_clear_plan.md`): 결과에 클리어·실패 추가 — `PlayResult.Cleared`·`FinalHp`, RankPanel 오른쪽 위 CLEAR/FAILED, 실패 시 랭크 `-`·`ACCURACY (AT FAIL)`, FULL COMBO/ALL PERFECT는 클리어일 때만.
